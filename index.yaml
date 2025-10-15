@@ -1,0 +1,21 @@
+openapi: "3.0.0"
+info:
+  version: 1.0.0
+  title: Hivemindd Moderation API
+  description: API for managing moderation in the Hivemindd system
+paths:
+  $ref: "./swagger/paths/index.yaml"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Response:
+      $ref: "./swagger/components/common.yaml#/Response"
+    ModeratePostRequest:
+      $ref: "./swagger/components/moderation.yaml#/ModeratePostRequest"
+    ModeratePostResponse:
+      $ref: "./swagger/components/moderation.yaml#/ModeratePostResponse"

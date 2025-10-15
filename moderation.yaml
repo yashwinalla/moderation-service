@@ -1,0 +1,30 @@
+/service/api/moderation/v1/health:
+  get:
+    operationId: Health
+    responses:
+      "200":
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/Response"
+                  type: object
+/service/api/moderation/v1/posts:
+  post:
+    operationId: ModeratePost
+    requestBody:
+      content:
+        application/json:
+          schema:
+            $ref: '../components/moderation.yaml#/ModeratePostRequest'
+    responses:
+      "200":
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "../components/common.yaml#/Response"
+                  type: object
+                - properties:
+                    data:
+                      $ref: '../components/moderation.yaml#/ModeratePostResponse'

@@ -1,0 +1,80 @@
+name: Unit Tests
+
+on:
+  pull_request:
+    branches: [ develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.24'
+          cache: true
+
+      - name: Configure Git for private repositories
+        run: |
+          git config --global url."https://${{ secrets.GH_PAT }}:x-oauth-basic@github.com/".insteadOf "https://github.com/"
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+
+      - name: Install dependencies
+        run: |
+          go mod download
+          go mod verify
+        env:
+          GOPRIVATE: github.com/hivemindd/*
+
+      - name: Run unit tests
+        run: |
+          go test -v -coverprofile=coverage.out -covermode=atomic ./internal/moderation/...
+        env:
+          GOPRIVATE: github.com/hivemindd/*
+
+      - name: Check quality gate
+        run: |
+          # Extract total coverage percentage
+          COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//')
+          echo "Total coverage: $COVERAGE%"
+          
+          # Count number of tests
+          TEST_COUNT=$(go test -v ./internal/moderation/... 2>&1 | grep -c "PASS:" || echo "0")
+          echo "Test count: $TEST_COUNT"
+          
+          # Quality gate thresholds
+          MIN_COVERAGE=50
+          MIN_TESTS=3
+          
+          # Check coverage
+          if (( $(echo "$COVERAGE < $MIN_COVERAGE" | bc -l) )); then
+            echo "❌ Coverage $COVERAGE% is below minimum threshold of $MIN_COVERAGE%"
+            COVERAGE_FAILED=true
+          else
+            echo "✅ Coverage $COVERAGE% meets minimum threshold of $MIN_COVERAGE%"
+            COVERAGE_FAILED=false
+          fi
+          
+          # Check test count
+          if [ "$TEST_COUNT" -lt "$MIN_TESTS" ]; then
+            echo "❌ Test count $TEST_COUNT is below minimum threshold of $MIN_TESTS"
+            TEST_COUNT_FAILED=true
+          else
+            echo "✅ Test count $TEST_COUNT meets minimum threshold of $MIN_TESTS"
+            TEST_COUNT_FAILED=false
+          fi
+          
+          # Fail if any quality gate fails
+          if [ "$COVERAGE_FAILED" = true ] || [ "$TEST_COUNT_FAILED" = true ]; then
+            echo "🚫 Quality gate failed! Please improve test coverage or add more tests."
+            exit 1
+          else
+            echo "🎉 Quality gate passed! All metrics meet requirements."
+          fi
+        env:
+          GOPRIVATE: github.com/hivemindd/* 

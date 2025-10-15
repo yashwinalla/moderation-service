@@ -1,0 +1,99 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: Hivemindd Moderation API
+  description: API for managing moderation in the Hivemindd system
+paths:
+  /service/api/moderation/v1/health:
+    get:
+      operationId: Health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Response'
+                    type: object
+  /service/api/moderation/v1/posts:
+    post:
+      operationId: ModeratePost
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModeratePostRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Response'
+                    type: object
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ModeratePostResponse'
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Response:
+      type: object
+      required:
+        - status
+        - data
+        - message
+        - error
+      properties:
+        status:
+          type: integer
+        code:
+          type: integer
+        data: {}
+        error:
+          type: boolean
+        message:
+          type: string
+        totalCount:
+          type: integer
+    ModeratePostRequest:
+      type: object
+      properties:
+        hiveID:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        honeycomb:
+          type: array
+          items:
+            type: string
+      required:
+        - title
+        - description
+    ModeratePostResponse:
+      type: object
+      properties:
+        flaggedPhrases:
+          type: array
+          items:
+            type: string
+        moderation:
+          type: string
+        moderationSeverityColor:
+          type: string
+        relevance:
+          type: string
+        relevanceToParentPost:
+          type: string
+      required:
+        - flaggedPhrases
+        - moderation
+        - moderationSeverityColor
+        - relevance
+        - relevanceToParentPost
